@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Blupet Trading Card Maker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0e0e14; --surface: #18181f; --surface2: #21212b;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --text: #e4e4f0; --text2: #8888a8; --text3: #505068;
+  --accent: #7c5cbf; --r: 10px; --rlg: 14px;
+}
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+header { border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; gap: 12px; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+header h1 { font-size: 17px; font-weight: 600; letter-spacing: -.3px; }
+header p  { font-size: 12px; color: var(--text3); margin-top: 1px; }
+main { max-width: 1020px; margin: 0 auto; padding: 28px 20px; }
+.controls { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rlg); padding: 18px 22px; margin-bottom: 24px; }
+.controls h2 { font-size: 12px; font-weight: 600; color: var(--text3); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 14px; }
+.field-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11px; color: var(--text2); font-weight: 500; }
+.field input, .field select { height: 40px; padding: 0 12px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field input::placeholder { color: var(--text3); }
+.field.grow { flex: 1; min-width: 120px; }
+.field select option { background: #1a1a22; }
+.btn { height: 40px; padding: 0 20px; border-radius: var(--r); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); display: flex; align-items: center; gap: 6px; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { opacity: .85; }
+.quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.qb { font-size: 11px; padding: 4px 11px; border: 1px solid var(--border2); border-radius: 20px; background: transparent; color: var(--text2); cursor: pointer; }
+.qb:hover { background: var(--surface2); color: var(--text); }
+.status { font-size: 13px; color: var(--text2); margin-top: 10px; min-height: 18px; }
+.status.err { color: #f07575; }
+.output { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+.card-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.card-scale-wrap { width: 375px; height: 525px; flex-shrink: 0; }
+.dl-btn { width: 375px; height: 42px; background: var(--accent); border: none; border-radius: var(--r); color: #fff; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.dl-btn:hover { opacity: .85; }
+.info-panel { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 12px; }
+.info-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rlg); padding: 14px 18px; }
+.info-block h3 { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 10px; }
+.irow { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.irow:last-child { border-bottom: none; }
+.il { color: var(--text2); } .iv { font-weight: 500; color: var(--text); }
+.rbar-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.rbar-label { width: 58px; color: var(--text2); flex-shrink: 0; font-size: 11px; }
+.rbar-track { flex: 1; height: 5px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+.rbar-fill { height: 100%; border-radius: 3px; }
+.rbar-pct { font-size: 11px; color: var(--text3); width: 60px; text-align: right; }
+.vibe-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 14px; width: 100%; }
+.empty-state .ico { font-size: 44px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">&#x1F4A0;</div>
+  <div>
+    <h1>Blupet Trading Card Maker</h1>
+    <p>Print-ready 2.5 &times; 3.5 in &mdash; 750 &times; 1050 px at 300 DPI</p>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <h2>Token</h2>
+    <div class="field-row">
+      <div class="field grow">
+        <label>Token ID (1&ndash;8192)</label>
+        <input type="number" id="tid" placeholder="e.g. 8092" min="1" max="8192"/>
+      </div>
+      <div class="field">
+        <label>Gender (from marketplace)</label>
+        <select id="gender">
+          <option value="">Unknown</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Non-Binary">Non-Binary</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" onclick="load()">&#x25B6;&#xFE0E; Generate</button>
+      </div>
+    </div>
+    <div class="quick-row" id="qr"></div>
+    <div class="status" id="sl"></div>
+  </div>
+  <div id="out">
+    <div class="empty-state">
+      <div class="ico">&#x1F0CF;</div>
+      <p>Enter a token ID to generate your print-ready Blupet card.</p>
+    </div>
+  </div>
+</main>
+<canvas id="cardCanvas" style="display:none;" width="750" height="1050"></canvas>
+<script>
+const BASE = 'https://blupix.app/api/blukit';
+const W = 750, H = 1050;
+
+const PAD            = 34;
+const FRAME_R        = 24;
+const INNER_R        = 16;
+const BW             = 20;
+const HDR_H          = 96;
+const ART_PAD        = 52;
+const ART_GAP        = 12;
+const QUOTE_H        = 66;
+const FOOT_H         = 52;
+const TRAITS_LABEL_H = 38;
+const COL_KEY_X      = PAD + 24;
+const COL_KEY_W      = 132;
+const COL_VAL_X      = COL_KEY_X + COL_KEY_W;
+const COL_PIP_W      = 78;
+const COL_RAR_W      = 150;
+const COL_PIP_X      = W - PAD - COL_PIP_W;
+const COL_RAR_X      = COL_PIP_X - COL_RAR_W - 8;
+
+/* ── 64 Vibe → art background palette ──────────────────────────────
+   Each vibe gets a mood-appropriate color. The spotlight bg should
+   feel like the emotion, not the pet color. Two stops: dark edge → bright center.
+   Format: [darkEdge, midTone, brightCore]
+*/
+const VIBE_PALETTE = {
+  // id: [dark,        mid,        bright     ]
+   0: ['#0a1a08','#1a4010','#44cc66'],  // Cheerful       — fresh green
+   1: ['#1a0808','#3a1010','#996644'],  // Grumpy         — burnt sienna
+   2: ['#0a0a18','#1a1a3a','#6688cc'],  // Sarcastic      — steel blue
+   3: ['#081418','#103040','#30aabb'],  // Curious        — teal aqua
+   4: ['#180808','#3a0a0a','#ee4422'],  // Wild           — hot red-orange
+   5: ['#080c14','#102040','#4488ee'],  // Confident      — bold blue
+   6: ['#0c0818','#201030','#7744aa'],  // Secretive      — deep violet
+   7: ['#0c0c0c','#202020','#888888'],  // Skeptical      — neutral grey
+   8: ['#100810','#281828','#cc88cc'],  // Elegant        — soft mauve
+   9: ['#181008','#382808','#eeaa22'],  // Goofy          — warm amber
+  10: ['#060c10','#102030','#2288bb'],  // Focused        — dark teal
+  11: ['#100c08','#281c10','#aa8855'],  // Sleepy         — warm taupe
+  12: ['#100618','#281040','#cc44ff'],  // Playful        — vivid purple
+  13: ['#080808','#181818','#666688'],  // Stoic          — slate blue-grey
+  14: ['#180408','#380a10','#ff3366'],  // Dramatic       — crimson rose
+  15: ['#060e0c','#102820','#44bb88'],  // Gentle         — mint green
+  16: ['#0c0c04','#242408','#cccc22'],  // Based          — flat yellow
+  17: ['#100810','#221022','#bb66bb'],  // Nervous        — pale lilac
+  18: ['#100808','#2a1008','#ee6611'],  // Mischievous    — orange ember
+  19: ['#060810','#0c1428','#224488'],  // Loyal          — navy blue
+  20: ['#080e18','#101e40','#5577ee'],  // Dreamy         — periwinkle
+  21: ['#040c08','#0a2010','#228844'],  // Signal-Seeking — signal green
+  22: ['#100408','#280810','#cc2244'],  // Rebellious     — defiant red
+  23: ['#080c10','#10182a','#3377aa'],  // Calm           — ocean blue
+  24: ['#0c0808','#221010','#cc6655'],  // Awkward        — dusty rose-red
+  25: ['#080408','#180c10','#aa2266'],  // Bold           — magenta
+  26: ['#0c0818','#18103a','#8855cc'],  // Moody          — indigo
+  27: ['#060c10','#0e2030','#3399bb'],  // Sincere        — clear cyan
+  28: ['#0c0c04','#201e08','#aaaa33'],  // Witty          — gold-lime
+  29: ['#040408','#0a0a18','#444488'],  // Lurker         — shadow blue
+  30: ['#14060a','#2e0c14','#ff2277'],  // Chaotic        — hot pink
+  31: ['#080808','#141414','#777799'],  // Diamond-Handed — cold silver
+  32: ['#100408','#260c10','#ee3355'],  // Jealous        — hot red
+  33: ['#04080c','#0a1828','#225588'],  // Protective     — deep navy
+  34: ['#100a04','#28180a','#ee9922'],  // Impulsive      — bright orange
+  35: ['#060c08','#101e14','#33aa55'],  // Clever         — smart green
+  36: ['#080c14','#101828','#4466aa'],  // Melancholic    — muted blue
+  37: ['#100808','#281010','#ff5533'],  // Excitable      — vivid orange-red
+  38: ['#0c0a04','#201808','#887733'],  // Rugged         — weathered gold
+  39: ['#060c0c','#0e2020','#228888'],  // Zen            — deep teal
+  40: ['#100408','#280810','#ff4488'],  // Romantic       — rose pink
+  41: ['#080808','#181414','#886655'],  // Stubborn       — earth brown
+  42: ['#080c10','#10182c','#6688bb'],  // Polite         — soft blue
+  43: ['#080808','#141414','#555577'],  // Serious        — dark slate
+  44: ['#060e08','#102014','#44aa66'],  // Frenly         — friendly green
+  45: ['#0a0c04','#18200a','#88bb22'],  // Hopepilled     — spring lime
+  46: ['#100610','#221022','#cc55aa'],  // Softhearted    — warm pink
+  47: ['#04040e','#08081e','#3333cc'],  // Terminally Online — electric blue
+  48: ['#140404','#300808','#ff2200'],  // Spicy          — chili red
+  49: ['#060c08','#102016','#338855'],  // Humble         — muted green
+  50: ['#0c0408','#200c10','#cc3366'],  // Bossy          — commanding red-pink
+  51: ['#0c0c04','#201e08','#ddcc22'],  // Lucky          — golden yellow
+  52: ['#100404','#280808','#ee4400'],  // Degen          — degen orange
+  53: ['#100610','#221022','#dd77bb'],  // Tender         — soft lavender-pink
+  54: ['#0e0808','#241010','#ee7733'],  // Prankish       — warm orange
+  55: ['#060808','#101818','#225566'],  // Maxi           — conviction teal
+  56: ['#080808','#121212','#444466'],  // Detached       — cold grey-blue
+  57: ['#060e10','#0e2030','#22aacc'],  // Bright         — sky cyan
+  58: ['#080808','#141420','#444455'],  // Gloomy         — dim grey-blue
+  59: ['#100404','#280808','#dd2233'],  // Feisty         — fiery red
+  60: ['#080c14','#101e38','#5566ee'],  // Odd            — strange blue
+  61: ['#060e0a','#0e2014','#33aa44'],  // Dorky          — nerdy green
+  62: ['#100410','#240824','#cc33cc'],  // Sassy          — vivid purple-pink
+  63: ['#060808','#0e1414','#336655'],  // Haunted        — eerie dark teal
+};
+
+const CARD_BG = '#0d0d16';
+
+const STAGE_THEME = {
+  0: { name:'Common',     hp:20,  border:'#606075' },
+  1: { name:'Common',     hp:60,  border:'#4a88d8' },
+  2: { name:'Uncommon',   hp:100, border:'#38b870' },
+  3: { name:'Rare',       hp:150, border:'#d89030' },
+  4: { name:'Ultra Rare', hp:200, border:'#cc66ff' },
+};
+
+const RARITY_COLORS = {
+  'Common':'#7070a0','Uncommon':'#2ecc8e','Rare':'#e8a030','Ultra Rare':'#cc77ff'
+};
+
+const STAGE_RARITY   = {0:{pct:45.8,label:'Common'},1:{pct:54.1,label:'Common'},2:{pct:0,label:'Uncommon'},3:{pct:0,label:'Rare'},4:{pct:0.12,label:'Ultra Rare'}};
+const LINEAGE_RARITY = {Red:{pct:12.5,label:'Common'},Yellow:{pct:12.5,label:'Common'},Green:{pct:12.5,label:'Common'},Cyan:{pct:12.5,label:'Common'},Blue:{pct:12.5,label:'Common'},Purple:{pct:12.5,label:'Common'},Black:{pct:12.5,label:'Common'},White:{pct:12.5,label:'Common'},Mystery:{pct:45.8,label:'Common'}};
+const GENDER_RARITY  = {Male:{pct:35,label:'Common'},Female:{pct:30,label:'Common'},'Non-Binary':{pct:5,label:'Uncommon'},'':{pct:100,label:'Common'}};
+
+const VIBES_DATA = {};
+let vibesReady = false;
+
+function traitSeed(token, gender) {
+  const str = token.stage+'_'+token.lineage+'_'+token.form+'_'+token.vibe+'_'+(gender||'');
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function seededRng(seed) {
+  let s = seed | 0;
+  return () => { s=Math.imul(s^(s>>>16),0x45d9f3b); s=Math.imul(s^(s>>>16),0x45d9f3b); s=s^(s>>>16); return (s>>>0)/0x100000000; };
+}
+
+/* ── Draw elliptical spotlight inside art frame — driven by vibe color ── */
+function drawArtBackground(ctx, ax, ay, aw, ah, vibePal) {
+  const cx = ax + aw / 2;
+  const cy = ay + ah / 2;
+  const [dark, mid, bright] = vibePal;
+
+  ctx.save();
+  rrect(ctx, ax + 4, ay + 4, aw - 8, ah - 8, 12);
+  ctx.clip();
+
+  /* Base fill */
+  ctx.fillStyle = dark;
+  ctx.fillRect(ax, ay, aw, ah);
+
+  /* Mid tone wash */
+  ctx.fillStyle = mid;
+  ctx.globalAlpha = 0.7;
+  ctx.fillRect(ax, ay, aw, ah);
+  ctx.globalAlpha = 1;
+
+  /* Elliptical spotlight — squash to oval via scale */
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.0, 0.62);
+  ctx.translate(-cx, -cy);
+
+  const outerGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, aw * 0.68);
+  outerGrd.addColorStop(0,    hexA(bright, 0.60));
+  outerGrd.addColorStop(0.30, hexA(bright, 0.38));
+  outerGrd.addColorStop(0.62, hexA(bright, 0.10));
+  outerGrd.addColorStop(1,    hexA(bright, 0.00));
+  ctx.fillStyle = outerGrd;
+  ctx.fillRect(ax, ay - ah, aw, ah * 3);
+
+  const innerGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, aw * 0.28);
+  innerGrd.addColorStop(0,   hexA(bright, 0.75));
+  innerGrd.addColorStop(0.5, hexA(bright, 0.28));
+  innerGrd.addColorStop(1,   hexA(bright, 0.00));
+  ctx.fillStyle = innerGrd;
+  ctx.fillRect(ax, ay - ah, aw, ah * 3);
+
+  ctx.restore();
+
+  /* Dark vignette — corners pull eye inward */
+  const vigGrd = ctx.createRadialGradient(cx, cy, aw * 0.25, cx, cy, aw * 0.72);
+  vigGrd.addColorStop(0,    'rgba(0,0,0,0.00)');
+  vigGrd.addColorStop(0.60, 'rgba(0,0,0,0.18)');
+  vigGrd.addColorStop(1,    'rgba(0,0,0,0.70)');
+  ctx.fillStyle = vigGrd;
+  ctx.fillRect(ax, ay, aw, ah);
+
+  ctx.restore();
+}
+
+/* ── Neutral dark card background with faint texture ── */
+function drawCardBackground(ctx, token, gender) {
+  const seed = traitSeed(token, gender);
+  const rng  = seededRng(seed);
+  const tx   = seed % 5;
+  ctx.fillStyle = CARD_BG;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.028;
+  ctx.strokeStyle = '#8888cc';
+  ctx.lineWidth = 1;
+  if (tx === 0) {
+    const sp = 24+Math.floor(rng()*20);
+    for (let i=-H;i<W+H;i+=sp){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+H*0.45,H);ctx.stroke();}
+  } else if (tx === 1) {
+    const sz=36+Math.floor(rng()*18),cols=Math.ceil(W/(sz*Math.sqrt(3)))+2,rows=Math.ceil(H/(sz*1.5))+2;
+    for(let row=-1;row<rows;row++) for(let col=-1;col<cols;col++){
+      const x=col*sz*Math.sqrt(3)+(row%2)*sz*(Math.sqrt(3)/2),y=row*sz*1.5;
+      ctx.beginPath();for(let a=0;a<6;a++){const ax=x+sz*Math.cos((a*60-30)*Math.PI/180),ay=y+sz*Math.sin((a*60-30)*Math.PI/180);a===0?ctx.moveTo(ax,ay):ctx.lineTo(ax,ay);}ctx.closePath();ctx.stroke();
+    }
+  } else if (tx === 2) {
+    const gs=28+Math.floor(rng()*16),ox=Math.floor(rng()*gs),oy=Math.floor(rng()*gs);
+    ctx.globalAlpha=0.055;ctx.fillStyle='#8888cc';
+    for(let y=oy;y<H+gs;y+=gs) for(let x=ox;x<W+gs;x+=gs){const r=1.4+rng()*1.4;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  } else if (tx === 3) {
+    const sc=36+Math.floor(rng()*22);
+    for(let row=-1;row<H/sc+2;row++) for(let col=-1;col<W/sc+2;col++){const x=col*sc+(row%2)*sc/2,y=row*sc*0.72;ctx.beginPath();ctx.arc(x,y,sc*0.54,0,Math.PI);ctx.stroke();}
+  } else {
+    const gs2=52+Math.floor(rng()*28);
+    for(let y=0;y<H;y+=gs2){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    for(let x=0;x<W;x+=gs2){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  }
+  ctx.restore();
+}
+
+/* ── Main card draw ── */
+async function drawCard(token, gender, vibe) {
+  const th       = STAGE_THEME[token.stage] || STAGE_THEME[0];
+  const vibePal  = VIBE_PALETTE[token.vibe] || VIBE_PALETTE[0];
+  const vibeBright = vibePal[2];
+
+  const canvas = document.getElementById('cardCanvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  /* 1. Card background */
+  drawCardBackground(ctx, token, gender);
+
+  /* 2. Border frame */
+  ctx.save();
+  rrect(ctx, BW/2, BW/2, W-BW, H-BW, FRAME_R);
+  ctx.strokeStyle=th.border; ctx.lineWidth=BW; ctx.stroke();
+  rrect(ctx, PAD, PAD, W-PAD*2, H-PAD*2, INNER_R);
+  ctx.strokeStyle=hexA(th.border,0.28); ctx.lineWidth=2; ctx.stroke();
+  ctx.restore();
+
+  /* 3. Header */
+  ctx.save();
+  rrectTop(ctx, PAD, PAD, W-PAD*2, HDR_H, INNER_R);
+  ctx.fillStyle=hexA('#000',0.55); ctx.fill();
+  ctx.restore();
+
+  const dName = (token.stage>0 && token.formName!=='Mystery') ? token.formName : 'Blupet';
+  ctx.save();
+  ctx.font='bold 46px -apple-system,BlinkMacSystemFont,sans-serif';
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle';
+  ctx.fillText(dName, PAD+22, PAD+HDR_H/2);
+  const nW=ctx.measureText(dName).width;
+  ctx.font='26px -apple-system,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.38)';
+  ctx.fillText('#'+token.tokenId, PAD+24+nW+10, PAD+HDR_H/2);
+  ctx.restore();
+
+  /* Vibe color dot in header */
+  ctx.save();
+  ctx.beginPath(); ctx.arc(PAD+24+nW+60+ctx.measureText('#'+token.tokenId).width, PAD+HDR_H/2, 7, 0, Math.PI*2);
+  ctx.fillStyle = vibeBright; ctx.fill();
+  ctx.restore();
+
+  /* Stage + HP badges */
+  const stageStr=token.stageLabel||('T'+token.stage), hpStr='HP '+th.hp;
+  ctx.save();
+  ctx.font='bold 26px -apple-system,sans-serif';
+  const hpTW=ctx.measureText(hpStr).width,hpPW=hpTW+28,hpPH=42;
+  const hpPX=W-PAD-22-hpPW,hpPY=PAD+(HDR_H-hpPH)/2;
+  ctx.fillStyle=hexA('#000',0.40); rrect(ctx,hpPX,hpPY,hpPW,hpPH,21); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.fillText(hpStr,hpPX+14,hpPY+hpPH/2);
+  const stTW=ctx.measureText(stageStr).width,stPW=stTW+22,stPH=42;
+  const stPX=hpPX-stPW-10,stPY=hpPY;
+  ctx.fillStyle=th.border; rrect(ctx,stPX,stPY,stPW,stPH,21); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.fillText(stageStr,stPX+11,stPY+stPH/2);
+  ctx.restore();
+
+  /* 4. Art frame — vibe-colored spotlight bg */
+  const ART_X=ART_PAD, ART_Y=PAD+HDR_H+ART_GAP, ART_W=W-ART_PAD*2, ART_H=ART_W;
+
+  drawArtBackground(ctx, ART_X, ART_Y, ART_W, ART_H, vibePal);
+
+  /* Art frame border */
+  ctx.save();
+  rrect(ctx, ART_X, ART_Y, ART_W, ART_H, 14);
+  ctx.strokeStyle=hexA(th.border,0.55); ctx.lineWidth=3; ctx.stroke();
+  ctx.restore();
+
+  /* Pet image with drop shadow */
+  try {
+    const img = await loadImg(`${BASE}/token/${token.tokenId}/image.png?size=512`);
+
+    /* Draw clipped art region */
+    ctx.save();
+    rrect(ctx, ART_X+4, ART_Y+4, ART_W-8, ART_H-8, 12);
+    ctx.clip();
+
+    /* ── Drop shadow ──
+       The pet is a pixel sprite with transparency. We simulate a shadow by:
+       1. Drawing the image slightly offset with a dark multiply-like composite
+       2. Then drawing the real image on top
+       Shadow offset: down-right. Shadow is blurred using shadowBlur. */
+    const SHAD_OX  =  14;   /* shadow offset X (right) */
+    const SHAD_OY  =  20;   /* shadow offset Y (down)  */
+    const SHAD_BLR =  22;   /* shadow blur radius      */
+    const SHAD_ALP = 0.55;  /* shadow opacity          */
+
+    ctx.save();
+    ctx.shadowColor   = 'rgba(0,0,0,' + SHAD_ALP + ')';
+    ctx.shadowBlur    = SHAD_BLR;
+    ctx.shadowOffsetX = SHAD_OX;
+    ctx.shadowOffsetY = SHAD_OY;
+    ctx.globalAlpha   = 0.001; /* near-invisible — shadow only */
+    ctx.drawImage(img, ART_X+4, ART_Y+4, ART_W-8, ART_H-8);
+    ctx.restore();
+
+    /* Real image — crisp pixels, no smoothing */
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, ART_X+4, ART_Y+4, ART_W-8, ART_H-8);
+
+    ctx.restore();
+  } catch(e) {}
+
+  /* 5. Vibe quote */
+  const QY = ART_Y+ART_H;
+  if (token.stage>0 && vibe.description) {
+    ctx.save();
+    ctx.font='italic 22px -apple-system,sans-serif';
+    ctx.fillStyle='rgba(255,255,255,0.50)';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    wrapText(ctx,'\u201c'+vibe.description+'\u201d',W/2,QY+QUOTE_H/2,W-120,30);
+    ctx.restore();
+  }
+
+  /* 6. Traits panel */
+  const TR_Y=QY+QUOTE_H, TR_H=H-TR_Y-FOOT_H;
+  ctx.save();
+  rrect(ctx,PAD,TR_Y,W-PAD*2,TR_H,14);
+  ctx.fillStyle=hexA('#000',0.50); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.font='600 18px -apple-system,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.26)';
+  ctx.textBaseline='middle'; ctx.textAlign='left';
+  ctx.fillText('TRAITS',COL_KEY_X,TR_Y+TRAITS_LABEL_H/2);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD+10,TR_Y+TRAITS_LABEL_H); ctx.lineTo(W-PAD-10,TR_Y+TRAITS_LABEL_H); ctx.stroke();
+  ctx.restore();
+
+  const stageRar  = STAGE_RARITY[token.stage]||{pct:0,label:'Rare'};
+  const linRar    = LINEAGE_RARITY[token.lineageName]||{pct:12.5,label:'Common'};
+  const formRar   = token.stage>=3?{pct:0.9,label:'Rare'}:token.stage===2?{pct:2.2,label:'Uncommon'}:{pct:12.5,label:'Common'};
+  const vibeRar   = token.stage>0?{pct:1.6,label:'Uncommon'}:{pct:100,label:'Common'};
+  const genderRar = GENDER_RARITY[gender]||{pct:100,label:'Common'};
+
+  const traits=[
+    {key:'Stage',   val:token.stageLabel||('T'+token.stage), rar:stageRar },
+    {key:'Lineage', val:token.lineageName,                    rar:linRar   },
+    {key:'Form',    val:token.formName,                       rar:formRar  },
+    {key:'Vibe',    val:token.stage>0?vibe.name:'Hidden',     rar:vibeRar, dot:vibeBright },
+    {key:'Gender',  val:gender||'Unknown',                    rar:genderRar},
+  ];
+
+  const ROWS_ZONE_Y=TR_Y+TRAITS_LABEL_H, ROWS_ZONE_H=TR_H-TRAITS_LABEL_H;
+  const ROW_H=ROWS_ZONE_H/traits.length;
+
+  traits.forEach((tr,i)=>{
+    const ry=ROWS_ZONE_Y+i*ROW_H, mid=ry+ROW_H/2;
+    if(i>0){
+      ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(PAD+10,ry); ctx.lineTo(W-PAD-10,ry); ctx.stroke(); ctx.restore();
+    }
+    ctx.save();
+    ctx.font='500 18px -apple-system,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.32)';
+    ctx.textBaseline='middle'; ctx.textAlign='left';
+    ctx.fillText(tr.key.toUpperCase(),COL_KEY_X,mid);
+    ctx.restore();
+
+    /* Vibe row gets a color dot before the value */
+    if (tr.dot) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(COL_VAL_X+8, mid, 6, 0, Math.PI*2);
+      ctx.fillStyle=tr.dot; ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font='600 24px -apple-system,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.92)';
+    ctx.textBaseline='middle'; ctx.textAlign='left';
+    ctx.fillText(tr.val, tr.dot ? COL_VAL_X+22 : COL_VAL_X, mid);
+    ctx.restore();
+
+    const pipN={Common:2,Uncommon:3,Rare:4,'Ultra Rare':5}[tr.rar.label]||2;
+    const pipC=RARITY_COLORS[tr.rar.label]||'#7070a0';
+    ctx.save();
+    ctx.font='500 17px -apple-system,sans-serif'; ctx.fillStyle=pipC;
+    ctx.textBaseline='middle'; ctx.textAlign='right';
+    ctx.fillText(tr.rar.label,COL_RAR_X+COL_RAR_W,mid);
+    ctx.restore();
+    const PIP_SIZE=8,PIP_GAP=13,pipsTotal=4*PIP_GAP+PIP_SIZE;
+    const pipStart=COL_PIP_X+(COL_PIP_W-pipsTotal)/2;
+    for(let p=0;p<5;p++){
+      const px=pipStart+p*PIP_GAP+PIP_SIZE/2;
+      ctx.save(); ctx.beginPath(); ctx.arc(px,mid,PIP_SIZE/2,0,Math.PI*2);
+      ctx.fillStyle=p<pipN?pipC:'rgba(255,255,255,0.10)'; ctx.fill(); ctx.restore();
+    }
+  });
+
+  /* 7. Footer */
+  const FY=H-FOOT_H;
+  ctx.save();
+  rrectBottom(ctx,PAD,FY,W-PAD*2,FOOT_H-PAD/2,INNER_R);
+  ctx.fillStyle=hexA('#000',0.50); ctx.fill();
+  ctx.font='17px -apple-system,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.20)';
+  ctx.textBaseline='middle'; ctx.textAlign='left';
+  ctx.fillText('Blupets \u2022 Ethereum Mainnet',PAD+22,FY+FOOT_H/2-PAD/4);
+  ctx.font='bold 17px -apple-system,sans-serif';
+  ctx.fillStyle=RARITY_COLORS[th.name]||'#7070a0';
+  ctx.textAlign='right';
+  ctx.fillText(th.name.toUpperCase(),W-PAD-22,FY+FOOT_H/2-PAD/4);
+  ctx.restore();
+
+  return canvas;
+}
+
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();}
+function rrectTop(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();}
+function rrectBottom(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y);ctx.closePath();}
+function hexA(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+function wrapText(ctx,text,x,y,maxW,lh){const words=text.split(' ');let line='',cy=y;for(let n=0;n<words.length;n++){const t=line+words[n]+' ';if(ctx.measureText(t).width>maxW&&n>0){ctx.fillText(line,x,cy);line=words[n]+' ';cy+=lh;}else line=t;}ctx.fillText(line,x,cy);}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej();i.src=src;});}
+async function loadVibes(){if(vibesReady)return;try{const r=await fetch(BASE+'/vibes');const d=await r.json();d.vibes.forEach(v=>VIBES_DATA[v.id]=v);vibesReady=true;}catch(e){}}
+function setSt(msg,err=false){const el=document.getElementById('sl');el.textContent=msg;el.className='status'+(err?' err':'');}
+
+async function load(){
+  const id=parseInt(document.getElementById('tid').value);
+  const gender=document.getElementById('gender').value;
+  if(!id||id<1||id>8192){setSt('Enter a valid token ID (1–8192).',true);return;}
+  setSt('Loading token #'+id+'…');
+  document.getElementById('out').innerHTML='';
+  try{
+    await loadVibes();
+    const res=await fetch(BASE+'/token/'+id);
+    if(!res.ok)throw new Error();
+    const token=await res.json();
+    const vibe=VIBES_DATA[token.vibe]||{name:token.vibeName||'Hidden',description:''};
+    setSt('Rendering card…');
+    const offscreen=await drawCard(token,gender,vibe);
+    setSt('');
+    buildOutput(offscreen,token,gender,vibe);
+  }catch(e){setSt('Could not load token #'+id+'. Try another ID.',true);}
+}
+
+function buildOutput(offscreen,token,gender,vibe){
+  const th=STAGE_THEME[token.stage]||STAGE_THEME[0];
+  const vibePal=VIBE_PALETTE[token.vibe]||VIBE_PALETTE[0];
+
+  const wrap=document.createElement('div');wrap.className='card-scale-wrap';
+  const vis=document.createElement('canvas');
+  vis.width=W;vis.height=H;
+  vis.style.cssText='width:375px;height:525px;border-radius:18px;display:block;';
+  vis.getContext('2d').drawImage(offscreen,0,0);
+  wrap.appendChild(vis);
+
+  const dl=document.createElement('button');
+  dl.className='dl-btn';
+  dl.innerHTML='&#x2B07;&#xFE0E; Download 750&times;1050 PNG (300&nbsp;DPI)';
+  dl.onclick=()=>{const a=document.createElement('a');a.download='blupet-'+token.tokenId+'-card.png';a.href=offscreen.toDataURL('image/png');a.click();};
+
+  const cardStage=document.createElement('div');cardStage.className='card-stage';
+  cardStage.appendChild(wrap);cardStage.appendChild(dl);
+
+  const stageRar=STAGE_RARITY[token.stage]||{pct:0,label:'Rare'};
+  const linRar=LINEAGE_RARITY[token.lineageName]||{pct:12.5,label:'Common'};
+  const formRar=token.stage>=3?{pct:0.9,label:'Rare'}:token.stage===2?{pct:2.2,label:'Uncommon'}:{pct:12.5,label:'Common'};
+  const vibeRar=token.stage>0?{pct:1.6,label:'Uncommon'}:{pct:100,label:'Common'};
+  const genderRar=GENDER_RARITY[gender]||{pct:100,label:'Common'};
+  const traits=[
+    {key:'Stage',  val:token.stageLabel,                rar:stageRar},
+    {key:'Lineage',val:token.lineageName,                rar:linRar},
+    {key:'Form',   val:token.formName,                   rar:formRar},
+    {key:'Vibe',   val:token.stage>0?vibe.name:'Hidden', rar:vibeRar},
+    {key:'Gender', val:gender||'Unknown',                rar:genderRar},
+  ];
+  const rf=(label,pct)=>label==='Ultra Rare'?96:label==='Rare'?80:label==='Uncommon'?58:Math.max(8,100-pct);
+
+  const panel=document.createElement('div');panel.className='info-panel';
+  panel.innerHTML=`
+    <div class="info-block">
+      <h3>Token details</h3>
+      <div class="irow"><span class="il">Token ID</span><span class="iv">#${token.tokenId}</span></div>
+      <div class="irow"><span class="il">Stage</span><span class="iv">${token.stageLabel}</span></div>
+      <div class="irow"><span class="il">Lineage</span><span class="iv">${token.lineageName}</span></div>
+      <div class="irow"><span class="il">Form</span><span class="iv">${token.formName}</span></div>
+      ${token.stage>0?`<div class="irow"><span class="il">Vibe</span><span class="iv"><span class="vibe-swatch" style="background:${vibePal[2]};"></span>${vibe.name}</span></div>`:''}
+      <div class="irow"><span class="il">Gender</span><span class="iv">${gender||'Unknown'}</span></div>
+      <div class="irow"><span class="il">Card tier</span><span class="iv" style="color:${RARITY_COLORS[th.name]||'#888'};font-weight:700;">${th.name}</span></div>
+    </div>
+    <div class="info-block">
+      <h3>Rarity breakdown</h3>
+      ${traits.map(t=>`<div class="rbar-row"><span class="rbar-label">${t.key}</span><div class="rbar-track"><div class="rbar-fill" style="width:${rf(t.rar.label,t.rar.pct)}%;background:${RARITY_COLORS[t.rar.label]||'#888'};"></div></div><span class="rbar-pct">${t.rar.label}</span></div>`).join('')}
+    </div>
+    ${token.stage>0&&vibe.description?`<div class="info-block"><h3>Vibe &mdash; <span style="color:${vibePal[2]}">${vibe.name}</span></h3><p style="font-size:13px;color:var(--text2);line-height:1.6;font-style:italic;">&ldquo;${vibe.description}&rdquo;</p></div>`:''}
+    <div class="info-block">
+      <h3>Print specs</h3>
+      <div class="irow"><span class="il">Canvas</span><span class="iv">750 &times; 1050 px</span></div>
+      <div class="irow"><span class="il">Print size</span><span class="iv">2.5 &times; 3.5 in</span></div>
+      <div class="irow"><span class="il">Resolution</span><span class="iv">300 DPI</span></div>
+    </div>`;
+
+  const out=document.createElement('div');out.className='output';
+  out.appendChild(cardStage);out.appendChild(panel);
+  document.getElementById('out').appendChild(out);
+}
+
+const QUICK=[
+  {id:8092,label:'#8092 Red / Tender',    g:'Male'  },
+  {id:4464,label:'#4464 Black / Secretive',g:'Female'},
+  {id:2551,label:'#2551 Purple / Stubborn',g:''      },
+  {id:2,   label:'#2 Cyan / Polite',       g:'Female'},
+  {id:9,   label:'#9 White / Stubborn',    g:'Male'  },
+  {id:8,   label:'#8 Red / Protective',    g:'Male'  },
+];
+const qr=document.getElementById('qr');
+QUICK.forEach(q=>{const b=document.createElement('button');b.className='qb';b.textContent=q.label;b.onclick=()=>{document.getElementById('tid').value=q.id;document.getElementById('gender').value=q.g;load();};qr.appendChild(b);});
+document.getElementById('tid').addEventListener('keydown',e=>{if(e.key==='Enter')load();});
+</script>
+</body>
+</html>
